@@ -22,4 +22,35 @@ RSpec.describe "Api::Categories", type: :request do
       expect(json.map { |c| c["name"] }).to eq([ "Food", "Supplies", "Transport" ])
     end
   end
+  describe "POST /api/categories" do
+    context "with valid parameters" do
+      let(:valid_params) do
+        {
+          category: {
+            name: "Monthly Subscriptions"
+          }
+        }
+      end
+
+      it "creates a new category" do
+        expect {
+          post "/api/categories", params: valid_params, as: :json
+        }.to change(Category, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        json = JSON.parse(response.body)
+        expect(json["name"]).to eq("Monthly Subscriptions")
+      end
+
+      it "does not duplicate existing category" do
+        Category.create!(name: "Monthly Subscriptions")
+
+        expect {
+          post "/api/categories", params: valid_params, as: :json
+        }.not_to change(Category, :count)
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+  end
 end
